@@ -1,0 +1,40 @@
+name: Build Flutter Tenants
+
+on:
+  push:
+    branches: [ main ]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    strategy:
+      matrix:
+        tenant: [teknow, bygging, axiomos]
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Install Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.22.0'
+
+      - name: Switch pubspec
+        run: cp pubspec_${{ matrix.tenant }}.yaml pubspec.yaml
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Build APK
+        run: |
+          flutter build apk \
+          --flavor ${{ matrix.tenant }} \
+          --dart-define=TENANT=${{ matrix.tenant }}
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.tenant }}-apk
+          path: build/app/outputs/flutter-apk/*.apk
